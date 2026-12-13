@@ -80,5 +80,19 @@
 	"craftcmd.place.error.blocked_by_entity": "目标位置（%s %s %s）被 %s 的碰撞箱占据。",
 	"craftcmd.place.blocker.player": "你（%s）",
 	"craftcmd.place.error.interactive": "点击被目标方块 %s 处理了（可能打开了界面），没有放下 %s。",
-	"craftcmd.place.error.failed": "无法放置 %s：目标位置不可用，或服务器拒绝了这次放置。"
+	"craftcmd.place.error.failed": "无法放置 %s：目标位置不可用，或服务器拒绝了这次放置。",
+	"craftcmd.interact.list.header": "附近 %s 格内共 %s 个可右键目标（按距离从近到远）：",
+	"craftcmd.interact.list.empty": "附近 %s 格内没有可右键的目标。",
+	"craftcmd.interact.list.truncated": "（目标过多，只显示最近的 %s 个，实际共 %s 个）",
+	"craftcmd.interact.entry": "#%s %s %s（%s, %s, %s）距离 %s",
+	"craftcmd.interact.done": "已右键 %s（%s, %s, %s），距离 %s。",
+	"craftcmd.interact.error.index": "序号 %s 超出范围（当前半径 %s 格内共 %s 个可右键目标）。",
+	"craftcmd.interact.error.not_interactive": "坐标（%s, %s, %s）上没有可右键的目标。",
+	"craftcmd.interact.error.entity_not_found": "实体 id %s 不存在，或它不是可右键的目标。",
+	"craftcmd.interact.error.out_of_range": "目标 %s（%s, %s, %s）距离 %s 格，超出交互距离（上限 %s 格）。",
+	"craftcmd.interact.error.pick": "按照原版准星判定没有点到 %s（可能被遮挡或超出距离），未发送右键。",
+	"craftcmd.interact.error.screen": "请先关闭当前界面再交互。",
+	"craftcmd.interact.error.sneaking": "请先取消潜行（Shift）再交互。",
+	"craftcmd.interact.error.using": "正在使用物品，请先停止。",
+	"craftcmd.interact.error.rejected": "目标 %s 拒绝了这次右键。"
 }

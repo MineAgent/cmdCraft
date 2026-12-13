@@ -35,7 +35,7 @@ import net.minecraft.client.Minecraft;
  */
 public final class OpEndpoint implements PathHandler {
 	public static final String PREFIX = "/op";
-	public static final String NAME = "Craft Command — 客户端容器操作 (合成/背包/熔炉/箱子/转向/食用/挖掘/放置)";
+	public static final String NAME = "Craft Command — 客户端容器操作 (合成/背包/熔炉/箱子/转向/食用/挖掘/放置/交互)";
 
 	/** What the provider's {@code GET /} index lists for this mod. */
 	public static final List<HttpdProvider.Endpoint> ENDPOINTS = List.of(

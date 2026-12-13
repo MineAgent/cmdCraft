@@ -80,5 +80,19 @@
 	"craftcmd.place.error.blocked_by_entity": "The target position (%s %s %s) is blocked by the collision box of %s.",
 	"craftcmd.place.blocker.player": "you (%s)",
 	"craftcmd.place.error.interactive": "The click was handled by the target block %s (a screen may have opened) and %s was not placed.",
-	"craftcmd.place.error.failed": "Cannot place %s: the target position is not usable, or the server rejected the placement."
+	"craftcmd.place.error.failed": "Cannot place %s: the target position is not usable, or the server rejected the placement.",
+	"craftcmd.interact.list.header": "%s right-clickable targets within %s blocks (nearest first):",
+	"craftcmd.interact.list.empty": "No right-clickable targets within %s blocks.",
+	"craftcmd.interact.list.truncated": "(too many targets; showing the nearest %s of %s)",
+	"craftcmd.interact.entry": "#%s %s %s (%s, %s, %s) distance %s",
+	"craftcmd.interact.done": "Right-clicked %s (%s, %s, %s), distance %s.",
+	"craftcmd.interact.error.index": "Index %s is out of range (%s right-clickable targets within the current radius of %s blocks).",
+	"craftcmd.interact.error.not_interactive": "There is no right-clickable target at (%s, %s, %s).",
+	"craftcmd.interact.error.entity_not_found": "Entity id %s does not exist, or it is not a right-clickable target.",
+	"craftcmd.interact.error.out_of_range": "Target %s (%s, %s, %s) is %s blocks away, beyond the interaction range (limit %s blocks).",
+	"craftcmd.interact.error.pick": "The vanilla crosshair pick did not hit %s (it may be occluded or out of range); no right click was sent.",
+	"craftcmd.interact.error.screen": "Close the current screen before interacting.",
+	"craftcmd.interact.error.sneaking": "Stop sneaking (Shift) before interacting.",
+	"craftcmd.interact.error.using": "Stop using the current item first.",
+	"craftcmd.interact.error.rejected": "The target %s rejected the right click."
 }

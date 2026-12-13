@@ -77,6 +77,29 @@ public final class Help {
 				      可交互方块抢走。响应基于客户端预测, 服务器之后回滚不会改写本次
 				      结果。
 
+				  interact [list] [半径]
+				      列出附近可右键的目标。半径默认 15, 最大 48。目标是任意"有原版右键
+				      处理函数"的方块或实体, 不限于熔炉/箱子/床/村民; 每行给出整数方块
+				      坐标、目标 ID、实体 id (实体) 和与玩家的距离 (眼睛到目标中心)。
+				      列表按距离从近到远编号, 最多显示 256 条。
+				      双箱、床、双格门只列一个主部件; 按坐标交互时两半都能用。
+
+				  interact <序号>
+				      与最近一次 interact list 半径下重新扫描后的第 N 个目标交互 (1 起)。
+				      例如先 interact list 48, 再 interact 7。
+
+				  interact block <x> <y> <z>
+				      与指定整数坐标上的可右键方块交互。
+
+				  interact entity <实体id>
+				      与列表里 id=... 指定的实体交互。
+
+				  交互会先转向目标, 然后完全按原版准星判定能否点到
+				  (LocalPlayer#raycastHitResult, 与 Minecraft#pick 相同): 目标必须真的
+				  被准星命中, 在方块/实体各自的交互距离内, 且没有被前面的方块或实体
+				  挡住; 否则返回 400 并且不发送右键。只用主手当前物品, 和玩家自己
+				  右键相同。容器/交易界面由服务器异步打开, 本命令不等界面出现。
+
 				物品 ID
 				  命名空间 ID, 例如 minecraft:crafting_table; 省略命名空间时默认 minecraft,
 				  即 craft crafting_table 与 craft minecraft:crafting_table 等价。
@@ -94,6 +117,11 @@ public final class Help {
 				  curl -X POST --data-binary 'eat 3'                            http://127.0.0.1:3420/op/
 				  curl -X POST --data-binary 'mine'                             http://127.0.0.1:3420/op/
 				  curl -X POST --data-binary 'place'                            http://127.0.0.1:3420/op/
+				  curl -X POST --data-binary 'interact list'                    http://127.0.0.1:3420/op/
+				  curl -X POST --data-binary 'interact list 48'                 http://127.0.0.1:3420/op/
+				  curl -X POST --data-binary 'interact 1'                       http://127.0.0.1:3420/op/
+				  curl -X POST --data-binary 'interact block 120 64 -3'         http://127.0.0.1:3420/op/
+				  curl -X POST --data-binary 'interact entity 42'               http://127.0.0.1:3420/op/
 				  curl http://127.0.0.1:3420/op/                                # 本说明
 
 				  命令行包装脚本: ./craftcmd craft stick 16    (等价于上面的 curl)
@@ -127,6 +155,13 @@ public final class Help {
 				  place 只操作主手这一格, 不换物品; 和普通右键一样先由客户端预测,
 				  服务器之后拒绝/回滚不会改变已经返回的 200。对可交互方块 (箱子、
 				  工作台等) 右键会优先触发交互, 这时 place 返回 400 并关闭误开的界面。
+				  interact 的"可右键"判定是启发式的: 方块要自己重写了 useWithoutItem/
+				  useItemOn, 实体要重写了 interact/mobInteract; 纯物品触发行为
+				  (锄头耕地、铁轨上放矿车等) 不会列出。扫描半径不等于交互距离,
+				  15/48 格外的目标可能出现在列表里, 但右键仍受原版 reach 限制。
+				  序号依赖最近一次 list 的半径; 需要稳定指定时用坐标或实体 id。
+				  交互后容器/交易界面由服务器异步打开, 紧接着的 chest/furnace 命令
+				  请等界面出现再发。
 				  玩家信息 (坐标/背包/聊天/声音) 在 AdvancedInfoFetcher 下:
 				  GET http://127.0.0.1:3420/aif/info
 				  按键/鼠标/截图/聊天在 mcctl 下: GET http://127.0.0.1:3420/ctl/

@@ -13,6 +13,10 @@
 #   ./craftcmd eat 3                                consume 3 items from the main hand
 #   ./craftcmd mine                                 break the block under the crosshair
 #   ./craftcmd place                                place the block in the main hand
+#   ./craftcmd interact list [radius]               list right-clickable targets (default 15, max 48)
+#   ./craftcmd interact 2                           right-click target #2 from the last list
+#   ./craftcmd interact block 120 64 -3             right-click the block at that position
+#   ./craftcmd interact entity 42                   right-click entity id 42
 #   ./craftcmd help                                 full manual (GET /op/)
 #   ./craftcmd -f script.txt                        run every line of a file, one request per line
 #   ./craftcmd -r 'craft stick 4'                   raw body (one request)
@@ -24,7 +28,7 @@ set -euo pipefail
 URL="${CRAFTCMD_URL:-http://127.0.0.1:3420/op}"
 
 usage() {
-	sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
 	exit "${1:-0}"
 }
 
