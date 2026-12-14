@@ -42,7 +42,7 @@ public final class InteractScan {
 	/** Default scan radius in blocks. */
 	public static final int DEFAULT_RADIUS = 15;
 	/** Hard upper bound for the radius argument. */
-	public static final int MAX_RADIUS = 48;
+	public static final int MAX_RADIUS = 20;
 	/** Maximum number of entries rendered by {@code interact list}; the scan itself is not capped. */
 	public static final int LIST_LIMIT = 256;
 

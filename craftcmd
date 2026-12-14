@@ -13,7 +13,7 @@
 #   ./craftcmd eat 3                                consume 3 items from the main hand
 #   ./craftcmd mine                                 break the block under the crosshair
 #   ./craftcmd place                                place the block in the main hand
-#   ./craftcmd interact list [radius]               list right-clickable targets (default 15, max 48)
+#   ./craftcmd interact list [radius]               list right-clickable targets (default 15, max 20)
 #   ./craftcmd interact 2                           right-click target #2 from the last list
 #   ./craftcmd interact block 120 64 -3             right-click the block at that position
 #   ./craftcmd interact entity 42                   right-click entity id 42

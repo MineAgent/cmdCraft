@@ -78,7 +78,7 @@ public final class Help {
 				      结果。
 
 				  interact [list] [半径]
-				      列出附近可右键的目标。半径默认 15, 最大 48。目标是任意"有原版右键
+				      列出附近可右键的目标。半径默认 15, 最大 20。目标是任意"有原版右键
 				      处理函数"的方块或实体, 不限于熔炉/箱子/床/村民; 每行给出整数方块
 				      坐标、目标 ID、实体 id (实体) 和与玩家的距离 (眼睛到目标中心)。
 				      列表按距离从近到远编号, 最多显示 256 条。
@@ -86,7 +86,7 @@ public final class Help {
 
 				  interact <序号>
 				      与最近一次 interact list 半径下重新扫描后的第 N 个目标交互 (1 起)。
-				      例如先 interact list 48, 再 interact 7。
+				      例如先 interact list 20, 再 interact 7。
 
 				  interact block <x> <y> <z>
 				      与指定整数坐标上的可右键方块交互。
@@ -118,7 +118,7 @@ public final class Help {
 				  curl -X POST --data-binary 'mine'                             http://127.0.0.1:3420/op/
 				  curl -X POST --data-binary 'place'                            http://127.0.0.1:3420/op/
 				  curl -X POST --data-binary 'interact list'                    http://127.0.0.1:3420/op/
-				  curl -X POST --data-binary 'interact list 48'                 http://127.0.0.1:3420/op/
+				  curl -X POST --data-binary 'interact list 20'                 http://127.0.0.1:3420/op/
 				  curl -X POST --data-binary 'interact 1'                       http://127.0.0.1:3420/op/
 				  curl -X POST --data-binary 'interact block 120 64 -3'         http://127.0.0.1:3420/op/
 				  curl -X POST --data-binary 'interact entity 42'               http://127.0.0.1:3420/op/
@@ -158,7 +158,7 @@ public final class Help {
 				  interact 的"可右键"判定是启发式的: 方块要自己重写了 useWithoutItem/
 				  useItemOn, 实体要重写了 interact/mobInteract; 纯物品触发行为
 				  (锄头耕地、铁轨上放矿车等) 不会列出。扫描半径不等于交互距离,
-				  15/48 格外的目标可能出现在列表里, 但右键仍受原版 reach 限制。
+				  15/20 格外的目标可能出现在列表里, 但右键仍受原版 reach 限制。
 				  序号依赖最近一次 list 的半径; 需要稳定指定时用坐标或实体 id。
 				  交互后容器/交易界面由服务器异步打开, 紧接着的 chest/furnace 命令
 				  请等界面出现再发。

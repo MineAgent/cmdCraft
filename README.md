@@ -25,7 +25,7 @@ curl -X POST --data-binary 'eat 3'                            http://127.0.0.1:3
 curl -X POST --data-binary 'mine'                             http://127.0.0.1:3420/op/
 curl -X POST --data-binary 'place'                            http://127.0.0.1:3420/op/
 curl -X POST --data-binary 'interact list'                    http://127.0.0.1:3420/op/
-curl -X POST --data-binary 'interact list 48'                 http://127.0.0.1:3420/op/
+curl -X POST --data-binary 'interact list 20'                 http://127.0.0.1:3420/op/
 curl -X POST --data-binary 'interact 1'                       http://127.0.0.1:3420/op/
 curl -X POST --data-binary 'interact block 120 64 -3'         http://127.0.0.1:3420/op/
 curl -X POST --data-binary 'interact entity 42'               http://127.0.0.1:3420/op/
@@ -58,7 +58,7 @@ craft stick 16
 | `eat [数量]` | 吃掉/喝掉主手上的可消耗物品 |
 | `mine` | 用当前手持物品挖掉准星瞄准的方块 |
 | `place` | 把主手上的方块放到准星瞄准的位置 |
-| `interact [list] [半径]` | 列出附近可右键的目标，半径默认 15、最大 48 |
+| `interact [list] [半径]` | 列出附近可右键的目标，半径默认 15、最大 20 |
 | `interact <序号>` | 与最近一次 list 半径下重新扫描的第 N 个目标交互 |
 | `interact block <x> <y> <z>` | 与指定整数坐标上的可右键方块交互 |
 | `interact entity <实体id>` | 与列表里 `id=...` 指定的实体交互 |
@@ -235,10 +235,10 @@ place                # 把主手方块放到准星瞄准的位置
 ```
 interact                 # 等价 interact list，半径 15
 interact list            # 同上
-interact list 48         # 扫描 48 格
+interact list 20         # 扫描 20 格
 ```
 
-列出玩家附近可右键的目标。半径默认 **15**，最大 **48**；不限于熔炉/箱子/村民/床，任何
+列出玩家附近可右键的目标。半径默认 **15**，最大 **20**；不限于熔炉/箱子/村民/床，任何
 “有原版右键处理函数”的方块或实体都会列入。
 
 ```text
@@ -275,7 +275,7 @@ interact 3               # 与最近一次 list 半径下重新扫描的第 3 �
 ```
 
 序号从 1 开始，每次请求都会**按最近一次 `interact list` 的半径重新扫描**；从未调用过 list
-时按 15 格。列表头部会打印本次半径，所以 `interact list 48` 之后可以直接 `interact 7`。
+时按 15 格。列表头部会打印本次半径，所以 `interact list 20` 之后可以直接 `interact 7`。
 
 ### `interact block <x> <y> <z>`
 
@@ -441,7 +441,7 @@ HTTP/1.1 400 Bad Request
 
 | 情况 | 结果 |
 |---|---|
-| 半径不在 1–48 | 400（语法错误） |
+| 半径不在 1–20 | 400（语法错误） |
 | 附近没有目标 | list 返回 200 + 空列表提示 |
 | 序号超出当前半径的结果数 | 400，正文给出半径和总数 |
 | 坐标上不是可右键方块 | 400（`坐标（x, y, z）上没有可右键的目标。`） |
@@ -475,11 +475,11 @@ HTTP/1.1 400 Bad Request
 * `interact` 的“可右键”是启发式判定：方块类要重写 `useWithoutItem`/`useItemOn`，实体类要重写
   `interact`/`mobInteract`。纯物品触发行为（锄头耕地、铁轨上放矿车、打火石点 TNT、名字牌等）
   不会列出。
-* `interact` 的扫描半径（最大 48）和交互距离不是一回事：列表里可以有 15/48 格外的目标，但右键
+* `interact` 的扫描半径（最大 20）和交互距离不是一回事：列表里可以有 15/20 格外的目标，但右键
   仍受原版 reach 限制；“能不能点到”完全按原版准星 `raycastHitResult` 判定，被遮挡或被前面实体
   抢走都会 400。
 * `interact <序号>` 按最近一次 `interact list` 的半径重新扫描；需要稳定指定时用坐标或实体 id。
-* `interact list 48` 会遍历较大的球形区域；它只在显式请求时发生，可能造成一次短暂的客户端卡顿。
+* `interact list 20` 会遍历较大的球形区域；它只在显式请求时发生，可能造成一次短暂的客户端卡顿。
 * `interact` 只用主手，不自动换物品、不自动走近，也不等待服务器打开容器/交易界面；紧接着的
   `chest`/`furnace` 请等界面出现再发。
 * `craft` / `eat` / `mine` 都是异步任务，同一时刻只允许一个，第二个请求立即 400；`place`
@@ -508,7 +508,7 @@ HTTP/1.1 400 Bad Request
 * `InteractCommand` / `InteractScan` / `RightClickable` 负责通用交互：扫描附近方块和实体，
   用类继承链上是否重写 `useWithoutItem`/`useItemOn`/`interact`/`mobInteract` 判断“可右键”；
   交互前转向目标并调用原版 `LocalPlayer#raycastHitResult`，只有准星真的命中目标才把 hit result
-  交给 `useItemOn`/`interact`。扫描半径默认 15、最大 48，结果按距离排序并限制显示 256 条。
+  交给 `useItemOn`/`interact`。扫描半径默认 15、最大 20，结果按距离排序并限制显示 256 条。
 * 所有 `Minecraft` 状态只在客户端线程上读写；HTTP 线程只碰线程安全的 `OpCommandSource`。
 
 ## 依赖与要求
@@ -532,7 +532,7 @@ Minecraft 26.3 已不再混淆且 Fabric 使用 Mojang 官方名，所以项目�
 
 ```bash
 ./gradlew build
-# -> build/libs/craftcmd-1.6.0.jar
+# -> build/libs/craftcmd-1.6.1.jar
 ```
 
 把本模组的 jar **和 MGHttpdProvider 的 jar（`httpdprovider-1.0.jar`，必需）** 一起放进
@@ -606,7 +606,7 @@ curl -X POST --data-binary 'eat 3' http://127.0.0.1:3420/op/          # 主手�
 curl -X POST --data-binary 'mine' http://127.0.0.1:3420/op/          # 准星瞄准的方块
 curl -X POST --data-binary 'place' http://127.0.0.1:3420/op/         # 主手方块放到准星位置
 curl -X POST --data-binary 'interact list' http://127.0.0.1:3420/op/ # 附近可右键目标
-curl -X POST --data-binary 'interact list 48' http://127.0.0.1:3420/op/
+curl -X POST --data-binary 'interact list 20' http://127.0.0.1:3420/op/
 curl -X POST --data-binary 'interact 1' http://127.0.0.1:3420/op/    # 右键列表第 1 个
 curl -X POST --data-binary 'interact block 120 64 -3' http://127.0.0.1:3420/op/
 curl -X POST --data-binary 'interact entity 42' http://127.0.0.1:3420/op/

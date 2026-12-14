@@ -33,7 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>The list is produced by {@link InteractScan}; the scan is generic (any block or entity whose
  * class handles a vanilla right click) instead of a fixed set of block types. The scan radius is an
- * argument with a default of 15 and a maximum of 48 blocks.</p>
+ * argument with a default of 15 and a maximum of 20 blocks.</p>
  *
  * <p>The interaction itself uses the vanilla crosshair pick: after turning the view towards the
  * target it calls {@link LocalPlayer#raycastHitResult(float, Entity)} — the same method
@@ -53,7 +53,7 @@ public final class InteractCommand {
 
 	/**
 	 * Radius used by {@code interact <index>}: the radius of the most recent list request, so a
-	 * caller can do {@code interact list 48} followed by {@code interact 7}. Commands run on the
+	 * caller can do {@code interact list 20} followed by {@code interact 7}. Commands run on the
 	 * client thread, so a plain field is enough.
 	 */
 	private static int lastRadius = InteractScan.DEFAULT_RADIUS;
