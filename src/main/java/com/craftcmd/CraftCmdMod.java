@@ -15,7 +15,8 @@ import org.slf4j.LoggerFactory;
  * (127.0.0.1:3420).
  *
  * <p>Nine operations are served from there: {@code craft} looks the recipe up in the client side
- * recipe book, {@code furnace} and {@code chest} drive the container screen that is open,
+ * recipe book and falls back to the vanilla recipes bundled with the mod, {@code furnace} and
+ * {@code chest} drive the container screen that is open,
  * {@code inventory} swaps hotbar slots, {@code look} turns the view, {@code eat} consumes the item in
  * the main hand, {@code mine} breaks the targeted block, {@code place} puts the held block at the
  * targeted position, and {@code interact} lists nearby right-clickable blocks/entities and

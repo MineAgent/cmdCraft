@@ -85,8 +85,8 @@ public final class CraftJob {
 
 	public static void start(Minecraft client, CraftPlan plan, OpCommandSource source) {
 		active = new CraftJob(client, plan, source, (AbstractCraftingMenu) client.player.containerMenu);
-		CraftCmdMod.LOGGER.info("[craftcmd] start {} x{} ({} crafts, {} ingredients per craft)", plan.itemId(),
-				plan.totalResultCount(), plan.crafts(), plan.positions().size());
+		CraftCmdMod.LOGGER.info("[craftcmd] start {} x{} from {} ({} crafts, {} ingredients per craft)",
+				plan.itemId(), plan.totalResultCount(), plan.source(), plan.crafts(), plan.positions().size());
 	}
 
 	public static void tick(Minecraft client) {
@@ -153,11 +153,31 @@ public final class CraftJob {
 
 		ItemStack result = this.menu.getSlot(this.resultSlot).getItem();
 
-		if (result.isEmpty() || !result.is(this.plan.result().getItem())) {
+		if (result.isEmpty()) {
+			if (--this.resultWait <= 0) {
+				this.abort(Component.translatable(this.plan.builtIn() ? "craftcmd.error.recipe_unavailable"
+						: "craftcmd.error.timeout"));
+			}
+
+			return;
+		}
+
+		if (!result.is(this.plan.result().getItem())) {
+			if (this.plan.builtIn()) {
+				// The server derived a different item from these ingredients; do not click it.
+				this.abort(Component.translatable("craftcmd.error.recipe_mismatch"));
+				return;
+			}
+
 			if (--this.resultWait <= 0) {
 				this.abort(Component.translatable("craftcmd.error.timeout"));
 			}
 
+			return;
+		}
+
+		if (this.plan.builtIn() && result.getCount() != this.plan.resultPerCraft()) {
+			this.abort(Component.translatable("craftcmd.error.recipe_mismatch"));
 			return;
 		}
 

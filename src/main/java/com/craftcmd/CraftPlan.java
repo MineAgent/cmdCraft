@@ -20,7 +20,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
-import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
@@ -30,14 +29,23 @@ import net.minecraft.world.item.crafting.display.SlotDisplayContext;
  * A fully validated crafting job: which grid positions have to be filled with which items, how many
  * times the recipe has to be crafted and which items the player has to own for it.
  *
- * <p>Everything is derived from the client side recipe book ({@link RecipeDisplay}) because modern
- * Minecraft no longer sends the full {@code Recipe} objects to the client. Every candidate plan is
- * simulated against a copy of the player's inventory before it is accepted, so a plan that cannot be
- * executed never reaches {@link CraftJob}.
+ * <p>Recipes come from the client side recipe book ({@link RecipeDisplay}) when the player has
+ * unlocked one that can actually be crafted. Otherwise the vanilla recipes bundled with the mod
+ * ({@link VanillaRecipes}) are used, so {@code craft} does not depend on recipe unlocks. Every
+ * candidate plan is simulated against a copy of the player's inventory before it is accepted, so a
+ * plan that cannot be executed never reaches {@link CraftJob}.
  */
 public final class CraftPlan {
 	/** Main inventory + hotbar; armour and offhand slots are intentionally ignored. */
 	public static final int INVENTORY_SLOTS = 36;
+
+	/** Where a plan's recipe came from. */
+	public enum Source {
+		/** An unlocked recipe from the client recipe book. */
+		RECIPE_BOOK,
+		/** A vanilla recipe bundled with the mod. */
+		BUILT_IN
+	}
 
 	/** A grid position that has to be filled with one of {@code candidates}. */
 	public record Position(int gridIndex, List<ItemStack> candidates) {
@@ -54,17 +62,17 @@ public final class CraftPlan {
 	}
 
 	private final Identifier itemId;
-	private final RecipeDisplayId displayId;
+	private final Source source;
 	private final ItemStack result;
 	private final int resultPerCraft;
 	private final int crafts;
 	private final int requestedAmount;
 	private final List<Position> positions;
 
-	private CraftPlan(Identifier itemId, RecipeDisplayId displayId, ItemStack result, int resultPerCraft, int crafts,
+	private CraftPlan(Identifier itemId, Source source, ItemStack result, int resultPerCraft, int crafts,
 			int requestedAmount, List<Position> positions) {
 		this.itemId = itemId;
-		this.displayId = displayId;
+		this.source = source;
 		this.result = result;
 		this.resultPerCraft = resultPerCraft;
 		this.crafts = crafts;
@@ -76,8 +84,13 @@ public final class CraftPlan {
 		return this.itemId;
 	}
 
-	public RecipeDisplayId displayId() {
-		return this.displayId;
+	public Source source() {
+		return this.source;
+	}
+
+	/** True when the recipe did not come from the unlocked recipe book. */
+	public boolean builtIn() {
+		return this.source == Source.BUILT_IN;
 	}
 
 	/** Prototype of the crafted stack; its count is the amount produced by a single craft. */
@@ -148,34 +161,60 @@ public final class CraftPlan {
 			throw new Failure(Component.translatable("craftcmd.error.not_ready"));
 		}
 
-		List<RecipeDisplayEntry> entries = collectEntries(client, item, context);
+		List<RecipeDisplay> bookDisplays = collectDisplays(client, item, context);
+		List<RecipeDisplay> builtInDisplays = VanillaRecipes.displaysFor(itemId, client.level.registryAccess());
+		Inventory inventory = client.player.getInventory();
+		PlanSet bookPlans = planAll(menu, inventory, bookDisplays, context, requestedAmount, itemId,
+				Source.RECIPE_BOOK);
 
-		if (entries.isEmpty()) {
+		// Prefer an unlocked recipe when one can actually be carried out, exactly like before.
+		// If none is usable, fall back to the recipes bundled with the mod.
+		if (!bookPlans.plans().isEmpty()) {
+			return bookPlans.best();
+		}
+
+		PlanSet builtInPlans = planAll(menu, inventory, builtInDisplays, context, requestedAmount, itemId,
+				Source.BUILT_IN);
+
+		if (!builtInPlans.plans().isEmpty()) {
+			return builtInPlans.best();
+		}
+
+		if (bookDisplays.isEmpty() && builtInDisplays.isEmpty()) {
 			throw new Failure(Component.translatable("craftcmd.error.no_recipe", itemId.toString()));
 		}
 
-		List<CraftPlan> candidates = new ArrayList<>();
+		Component failure = bookPlans.failure() != null ? bookPlans.failure() : builtInPlans.failure();
+		throw new Failure(failure != null ? failure
+				: Component.translatable("craftcmd.error.unsupported", itemId.toString()));
+	}
+
+	private record PlanSet(List<CraftPlan> plans, Component failure) {
+		CraftPlan best() {
+			List<CraftPlan> sorted = new ArrayList<>(this.plans);
+			sorted.sort(Comparator.comparingInt(CraftPlan::totalIngredientCount));
+			return sorted.get(0);
+		}
+	}
+
+	private static PlanSet planAll(AbstractCraftingMenu menu, Inventory inventory, List<RecipeDisplay> displays,
+			ContextMap context, int requestedAmount, Identifier itemId, Source source) {
+		List<CraftPlan> plans = new ArrayList<>();
 		Component lastFailure = null;
 
-		for (RecipeDisplayEntry entry : entries) {
+		for (RecipeDisplay display : displays) {
 			try {
-				candidates.add(fromEntry(client, menu, entry, context, requestedAmount, itemId));
+				plans.add(fromDisplay(menu, inventory, display, context, requestedAmount, itemId, source));
 			} catch (Failure failure) {
 				lastFailure = failure.message;
 			}
 		}
 
-		if (candidates.isEmpty()) {
-			throw new Failure(lastFailure != null ? lastFailure
-					: Component.translatable("craftcmd.error.unsupported", itemId.toString()));
-		}
-
-		candidates.sort(Comparator.comparingInt(CraftPlan::totalIngredientCount));
-		return candidates.get(0);
+		return new PlanSet(plans, lastFailure);
 	}
 
-	private static List<RecipeDisplayEntry> collectEntries(Minecraft client, Item item, ContextMap context) {
-		List<RecipeDisplayEntry> entries = new ArrayList<>();
+	private static List<RecipeDisplay> collectDisplays(Minecraft client, Item item, ContextMap context) {
+		List<RecipeDisplay> displays = new ArrayList<>();
 
 		for (RecipeCollection collection : client.player.getRecipeBook().getCollections()) {
 			for (RecipeDisplayEntry entry : collection.getRecipes()) {
@@ -197,16 +236,16 @@ public final class CraftPlan {
 					continue;
 				}
 
-				entries.add(entry);
+				displays.add(display);
 			}
 		}
 
-		return entries;
+		return displays;
 	}
 
-	private static CraftPlan fromEntry(Minecraft client, AbstractCraftingMenu menu, RecipeDisplayEntry entry,
-			ContextMap context, int requestedAmount, Identifier itemId) throws Failure {
-		RecipeDisplay display = entry.display();
+	private static CraftPlan fromDisplay(AbstractCraftingMenu menu, Inventory inventory, RecipeDisplay display,
+			ContextMap context,
+			int requestedAmount, Identifier itemId, Source source) throws Failure {
 		List<ItemStack> results = display.result().resolveForStacks(context);
 
 		if (results.isEmpty()) {
@@ -267,7 +306,6 @@ public final class CraftPlan {
 			throw new Failure(Component.translatable("craftcmd.error.unsupported", itemId.toString()));
 		}
 
-		Inventory inventory = client.player.getInventory();
 		List<ItemStack> pool = new ArrayList<>(INVENTORY_SLOTS);
 
 		for (int i = 0; i < INVENTORY_SLOTS; i++) {
@@ -282,7 +320,7 @@ public final class CraftPlan {
 					crafts * resultPerCraft));
 		}
 
-		return new CraftPlan(itemId, entry.id(), result, resultPerCraft, crafts, requestedAmount, positions);
+		return new CraftPlan(itemId, source, result, resultPerCraft, crafts, requestedAmount, positions);
 	}
 
 	private static boolean isCraftingDisplay(RecipeDisplay display) {

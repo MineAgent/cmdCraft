@@ -81,7 +81,9 @@ craft oak_planks 8                      # 1 原木 -> 4 木板，所以合 2 次
 工作方式：
 
 1. 把参数当**物品 ID** 解析，在客户端注册表里查；查不到立刻失败（返回 400）。
-2. 在**客户端配方书**里找产出该物品的合成配方（`RecipeDisplay`）。
+2. 找产出该物品的合成配方（`RecipeDisplay`）：先找**客户端配方书**里已解锁的；
+   没有能用的时候，回退到**模组内置**的原版普通合成配方（shaped/shapeless），
+   所以不需要先用 `unlockRecipe` 之类的服务端模组解锁配方。
 3. 模拟整次操作：材料够不够每一次合成、产物放不放得下、配方放不放得进当前格子
    （背包里是 2×2，开着工作台是 3×3）。任何一项不满足都返回 400 并且**什么都不合**。
 4. 全部通过后才真正驱动合成格：用 `PICKUP` 放好一次合成的材料，对产物格 `QUICK_MOVE`。
@@ -360,7 +362,9 @@ HTTP/1.1 400 Bad Request
 | 物品 ID 不存在 | 400 |
 | 配方需要 3×3 而只开了背包 | 400（`该配方需要 3×3 的工作台，请先打开工作台。`） |
 | 合成格不为空 / 光标上有物品 | 400 |
-| 物品 ID 存在但配方书里没有能产出它的已解锁配方 | 400 |
+| 物品 ID 存在但配方书里没有、内置配方也没有能产出它的配方 | 400 |
+| 内置配方的产物在服务端与内置数据不一致（物品或数量不符） | 400（`recipe_mismatch`），不点击产物格 |
+| 服务端不接受内置配方（等待产物超时） | 400（`recipe_unavailable`），材料退回背包 |
 | 没打开熔炉界面 | 400 |
 | `put`：格子已有别的物品 / 物品放不进该格 / 超过堆放上限 / 背包里不够 | 400，什么都不动 |
 | `get`：格子是空的 / 背包放不下 | 400，什么都不动 |
@@ -457,8 +461,13 @@ HTTP/1.1 400 Bad Request
 
 ## 注意事项与局限
 
-* 配方必须是**客户端配方书里已知**的。原版里捡到材料就会解锁配方；如果服务端插件发物品时没有触发
-  配方解锁，这里就找不到配方。
+* 配方优先用**客户端配方书里已解锁且当前能执行**的；没有可用的解锁配方时，回退到随模组打包的
+  原版普通合成配方（Minecraft 26.3，1185 条 shaped/shapeless）。所以不装 `unlockRecipe`、不捡材料
+  触发解锁也能合成。内置配方里的物品标签按当前连接同步的标签解析，数据包改标签会生效。
+* 内置配方不含烟花、地图复制、盾牌装饰、修复、染色等 special/custom 配方，也不含带组件结果
+  （如迷之炖菜）的配方和服务端数据包新增的配方；这些仍需要配方书里有已解锁的条目。
+* 服务端删除或改写了原版配方时，内置配方可能放不进材料、产物与预期不符或没有产物：模组会在点击
+  产物格前中止（`recipe_mismatch` / `recipe_unavailable`），并把已有材料退回背包。
 * 3×3 配方需要工作台界面开着，因为客户端不能自己打开工作台。
 * 放不进格子的特殊配方（烟花、地图复制等）会被明确拒绝；它们本来也不会进客户端配方书。
 * `craft` 的物品 ID 是**产物**的 ID，不是配方文件名。同一个物品可能有多条配方，模组会选材料够用的
@@ -532,7 +541,14 @@ Minecraft 26.3 已不再混淆且 Fabric 使用 Mojang 官方名，所以项目�
 
 ```bash
 ./gradlew build
-# -> build/libs/craftcmd-1.6.1.jar
+# -> build/libs/craftcmd-1.7.0.jar
+```
+
+升级 Minecraft 或刷新原版配方数据后，重新生成内置配方表（生成物已入库，正常构建不需要 Python）：
+
+```bash
+python3 tools/generate_vanilla_recipes.py ~/.gradle/caches/neoformruntime/artifacts/minecraft_26.3_client.jar
+# -> src/main/resources/assets/craftcmd/vanilla_recipes.json
 ```
 
 把本模组的 jar **和 MGHttpdProvider 的 jar（`httpdprovider-1.0.jar`，必需）** 一起放进
@@ -566,6 +582,7 @@ src/main/java/com/craftcmd/
   InteractTarget.java       一个可右键目标 (坐标/距离/显示名/实体)
   RightClickable.java       按类继承链判断方块/实体是否有原版右键处理
   CraftPlan.java            已校验的合成计划 (配方查找/材料模拟)
+  VanillaRecipes.java       内置原版配方表 (未解锁时的回退来源)
   CraftJob.java             每 tick 一步驱动合成
   EatJob.java               每 tick 一步驱动食用/饮用
   MineJob.java              每 tick 一步驱动破坏方块
@@ -583,6 +600,8 @@ src/main/java/com/craftcmd/mixin/
 src/main/resources/
   craftcmd.mixins.json      Mixin 配置
   assets/craftcmd/lang/     中英文文案 (响应正文按客户端语言本地化)
+  assets/craftcmd/vanilla_recipes.json  内置原版普通合成配方 (由 tools/generate_vanilla_recipes.py 生成)
+tools/generate_vanilla_recipes.py  从 Minecraft 客户端 jar 提取内置配方表
 libs/httpdprovider-1.0.jar  MGHttpdProvider 的 API (编译用, compileOnly)
 craftcmd                    命令行包装脚本 (curl 的语法糖)
 ```
