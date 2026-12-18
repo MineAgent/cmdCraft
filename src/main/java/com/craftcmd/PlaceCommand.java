@@ -19,7 +19,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -111,13 +110,11 @@ public final class PlaceCommand {
 		BlockPos target = probe.target();
 		Map<BlockPos, BlockState> before = snapshot(client, target);
 		Screen beforeScreen = client.gui.screen();
-		SwingAnimation animation = held.getInteractAnimation();
 
 		InteractionResult result = client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, blockHit);
 
-		if (result instanceof InteractionResult.Success success
-				&& success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
-			player.swing(InteractionHand.MAIN_HAND, animation, false);
+		if (ClientCompat.shouldSwing(result)) {
+			ClientCompat.swingForUse(player);
 		}
 
 		BlockPos placed = findPlaced(client, before, blockItem.getBlock());

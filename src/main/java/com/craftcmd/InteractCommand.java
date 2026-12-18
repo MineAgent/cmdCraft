@@ -18,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -381,10 +380,9 @@ public final class InteractCommand {
 
 	private static int finish(OpCommandSource source, LocalPlayer player, InteractTarget target,
 			InteractionResult result) {
-		if (result instanceof InteractionResult.Success success) {
-			if (success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
-				SwingAnimation animation = player.getMainHandItem().getInteractAnimation();
-				player.swing(InteractionHand.MAIN_HAND, animation, false);
+		if (result instanceof InteractionResult.Success) {
+			if (ClientCompat.shouldSwing(result)) {
+				ClientCompat.swingForUse(player);
 			}
 
 			double distance = player.getEyePosition().distanceTo(target.center());

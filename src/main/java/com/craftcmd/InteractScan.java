@@ -13,7 +13,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -215,7 +214,7 @@ public final class InteractScan {
 		}
 
 		if (state.getBlock() instanceof BedBlock
-				&& state.getValue(AbstractBedBlock.PART) == BedPart.FOOT) {
+				&& state.getValue(BedBlock.PART) == BedPart.FOOT) {
 			return false;
 		}
 

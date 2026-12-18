@@ -543,7 +543,7 @@ Minecraft 26.2 / 26.3 已不再混淆且 Fabric 使用 Mojang 官方名，所以
 
 ```bash
 ./gradlew build
-# -> build/libs/craftcmd-1.7.1.jar
+# -> build/libs/craftcmd-1.7.2.jar
 ```
 
 升级 Minecraft 或刷新原版配方数据后，重新生成对应版本的内置配方表（生成物已入库，正常构建不需要 Python）。

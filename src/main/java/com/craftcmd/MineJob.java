@@ -11,10 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -132,9 +129,7 @@ public final class MineJob {
 
 		this.client.gameMode.continueDestroyBlock(this.pos, this.face);
 
-		ItemStack hand = player.getMainHandItem();
-		player.swing(InteractionHand.MAIN_HAND, hand.getAttackAnimation(), false);
-		player.connection.send(ServerboundPunchPacket.INSTANCE);
+		ClientCompat.swingForAttack(player);
 	}
 
 	/** Expected breaking time for the held item, with slack, bounded so the HTTP request answers in time. */
