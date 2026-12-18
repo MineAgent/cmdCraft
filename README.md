@@ -2,7 +2,7 @@
 
 [![License: LGPL-3.0-only](https://img.shields.io/badge/license-LGPL--3.0--only-blue.svg)](LICENSE)
 
-**Minecraft 26.3**（Fabric）客户端操作接口：把合成、快捷栏、熔炉、箱子、转向、食用、挖掘、放置、交互这九件事，
+**Minecraft 26.2 / 26.3**（Fabric）客户端操作接口：把合成、快捷栏、熔炉、箱子、转向、食用、挖掘、放置、交互这九件事，
 挂在 **MGHttpdProvider** 的共享 HTTP 服务（`127.0.0.1:3420`）的 `/op` 前缀下，用
 **一条 POST 请求** 完成。
 
@@ -462,8 +462,9 @@ HTTP/1.1 400 Bad Request
 ## 注意事项与局限
 
 * 配方优先用**客户端配方书里已解锁且当前能执行**的；没有可用的解锁配方时，回退到随模组打包的
-  原版普通合成配方（Minecraft 26.3，1185 条 shaped/shapeless）。所以不装 `unlockRecipe`、不捡材料
-  触发解锁也能合成。内置配方里的物品标签按当前连接同步的标签解析，数据包改标签会生效。
+  原版普通合成配方（26.2 为 1039 条、26.3 为 1185 条 shaped/shapeless，按运行的游戏版本只加载对应
+  的一份，两代不混用）。所以不装 `unlockRecipe`、不捡材料触发解锁也能合成。内置配方里的物品标签
+  按当前连接同步的标签解析，数据包改标签会生效。
 * 内置配方不含烟花、地图复制、盾牌装饰、修复、染色等 special/custom 配方，也不含带组件结果
   （如迷之炖菜）的配方和服务端数据包新增的配方；这些仍需要配方书里有已解锁的条目。
 * 服务端删除或改写了原版配方时，内置配方可能放不进材料、产物与预期不符或没有产物：模组会在点击
@@ -524,14 +525,15 @@ HTTP/1.1 400 Bad Request
 
 | | |
 |---|---|
-| Minecraft | 26.3 |
+| Minecraft | 26.2 / 26.3 |
 | Fabric Loader | ≥ 0.19.5 |
 | Java | ≥ 25 |
 | Fabric API | **不需要** |
 | MGHttpdProvider | ≥ 1.0（**必需**，`/op` 挂在它的 3420 服务上） |
 
-Minecraft 26.3 已不再混淆且 Fabric 使用 Mojang 官方名，所以项目不配 mappings，直接编译
-`com.mojang:minecraft:26.3`（Loom `1.17-SNAPSHOT`，见 `gradle.properties`）。
+Minecraft 26.2 / 26.3 已不再混淆且 Fabric 使用 Mojang 官方名，所以项目不配 mappings，直接编译
+`com.mojang:minecraft:26.3`（Loom `1.17-SNAPSHOT`，见 `gradle.properties`）。构建以 26.3 为编译目标，
+生成的同一个 jar 同时支持 26.2 和 26.3。
 
 ## 构建 / 安装
 
@@ -541,14 +543,17 @@ Minecraft 26.3 已不再混淆且 Fabric 使用 Mojang 官方名，所以项目�
 
 ```bash
 ./gradlew build
-# -> build/libs/craftcmd-1.7.0.jar
+# -> build/libs/craftcmd-1.7.1.jar
 ```
 
-升级 Minecraft 或刷新原版配方数据后，重新生成内置配方表（生成物已入库，正常构建不需要 Python）：
+升级 Minecraft 或刷新原版配方数据后，重新生成对应版本的内置配方表（生成物已入库，正常构建不需要 Python）。
+每份表必须从对应版本的客户端 jar 生成，不能把 26.3 的表用于 26.2：
 
 ```bash
-python3 tools/generate_vanilla_recipes.py ~/.gradle/caches/neoformruntime/artifacts/minecraft_26.3_client.jar
-# -> src/main/resources/assets/craftcmd/vanilla_recipes.json
+python3 tools/generate_vanilla_recipes.py ~/.gradle/caches/neoformruntime/artifacts/minecraft_26.2_client.jar 26.2
+# -> src/main/resources/assets/craftcmd/vanilla_recipes-26.2.json
+python3 tools/generate_vanilla_recipes.py ~/.gradle/caches/neoformruntime/artifacts/minecraft_26.3_client.jar 26.3
+# -> src/main/resources/assets/craftcmd/vanilla_recipes-26.3.json
 ```
 
 把本模组的 jar **和 MGHttpdProvider 的 jar（`httpdprovider-1.0.jar`，必需）** 一起放进
@@ -600,8 +605,9 @@ src/main/java/com/craftcmd/mixin/
 src/main/resources/
   craftcmd.mixins.json      Mixin 配置
   assets/craftcmd/lang/     中英文文案 (响应正文按客户端语言本地化)
-  assets/craftcmd/vanilla_recipes.json  内置原版普通合成配方 (由 tools/generate_vanilla_recipes.py 生成)
-tools/generate_vanilla_recipes.py  从 Minecraft 客户端 jar 提取内置配方表
+  assets/craftcmd/vanilla_recipes-26.2.json  26.2 内置原版普通合成配方
+  assets/craftcmd/vanilla_recipes-26.3.json  26.3 内置原版普通合成配方 (两份都由 tools/generate_vanilla_recipes.py 生成)
+tools/generate_vanilla_recipes.py  从指定版本的 Minecraft 客户端 jar 提取内置配方表
 libs/httpdprovider-1.0.jar  MGHttpdProvider 的 API (编译用, compileOnly)
 craftcmd                    命令行包装脚本 (curl 的语法糖)
 ```
@@ -613,6 +619,12 @@ craftcmd                    命令行包装脚本 (curl 的语法糖)
 后 `/aif/info` 的 yaw 从 29.9 变为 90.0；`chat /give @s oak_log 4` 后 `craft oak_planks 4`
 成功产出 4 个木板；`eat 3` 消耗 3 个蜘蛛眼；`mine` 按手持物速度挖掉目标方块）。
 `place` 是 1.5.0 新增的，`interact` 是 1.6.0 新增的，放入新 jar 后可按下面的示例自行验证。
+
+恢复双版本支持后，在与其余模组同装的隔离集成测试中，26.2 与 26.3 上 `look yaw 90` 都把 yaw 从
+0.0 变为 90.0，不依赖配方书的内置配方 `craft oak_planks 4` 都合成出 4 个木板；日志分别加载了
+1039 条（26.2）和 1185 条（26.3）内置配方。26.2 实测中还修正了两版 `SlotDisplay.TagSlotDisplay`
+构造参数不同导致的标签配方解析失败。
+
 客户端进入世界后，直接 curl 即可：
 
 ```bash

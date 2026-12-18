@@ -11,12 +11,14 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.lang.reflect.Constructor;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -37,13 +39,38 @@ import net.minecraft.world.item.crafting.display.SlotDisplay;
  *
  * <p>The client recipe book only knows recipes the player has unlocked, so {@code craft} used to
  * require the recipe to be unlocked before it could even work out the ingredients. The bundled
- * table ({@code assets/craftcmd/vanilla_recipes.json}, generated from the vanilla data by
- * {@code tools/generate_vanilla_recipes.py}) provides a fallback that works without any recipe
- * book entry. Item tags are resolved against the item registry of the current connection, so
- * tag changes made by the server/datapacks are respected.</p>
+ * table (one {@code assets/craftcmd/vanilla_recipes-<version>.json} per supported Minecraft
+ * version, generated from that version's vanilla data by {@code tools/generate_vanilla_recipes.py})
+ * provides a fallback that works without any recipe book entry. Only the table for the running
+ * version is used: 26.3 added recipes for items and blocks that 26.2 does not have. Item tags are
+ * resolved against the item registry of the current connection, so tag changes made by the
+ * server/datapacks are respected.</p>
  */
 public final class VanillaRecipes {
-	private static final String RESOURCE = "/assets/craftcmd/vanilla_recipes.json";
+	private static final String RESOURCE_PREFIX = "/assets/craftcmd/vanilla_recipes-";
+	private static final String RESOURCE_SUFFIX = ".json";
+	private static final Constructor<?> TAG_DISPLAY_CONSTRUCTOR;
+	private static final boolean TAG_DISPLAY_TAKES_HOLDER_SET;
+
+	static {
+		Constructor<?> found = null;
+		boolean holderSet = false;
+
+		try {
+			// 26.3 changed the tag display's ingredient from a TagKey to the resolved HolderSet.
+			found = SlotDisplay.TagSlotDisplay.class.getConstructor(HolderSet.class);
+			holderSet = true;
+		} catch (NoSuchMethodException first) {
+			try {
+				found = SlotDisplay.TagSlotDisplay.class.getConstructor(TagKey.class);
+			} catch (NoSuchMethodException second) {
+				CraftCmdMod.LOGGER.warn("[craftcmd] unsupported TagSlotDisplay constructor; bundled tag recipes disabled");
+			}
+		}
+
+		TAG_DISPLAY_CONSTRUCTOR = found;
+		TAG_DISPLAY_TAKES_HOLDER_SET = holderSet;
+	}
 
 	private static volatile Map<Identifier, List<Definition>> byResult;
 
@@ -171,7 +198,17 @@ public final class VanillaRecipes {
 			return null;
 		}
 
-		return new SlotDisplay.TagSlotDisplay(tag.get());
+		if (TAG_DISPLAY_CONSTRUCTOR == null) {
+			return null;
+		}
+
+		try {
+			Object ingredient = TAG_DISPLAY_TAKES_HOLDER_SET ? tag.get() : key;
+			return (SlotDisplay) TAG_DISPLAY_CONSTRUCTOR.newInstance(ingredient);
+		} catch (ReflectiveOperationException | RuntimeException exception) {
+			CraftCmdMod.LOGGER.warn("[craftcmd] could not build a tag ingredient for {}", id, exception);
+			return null;
+		}
 	}
 
 	private static Map<Identifier, List<Definition>> definitions() {
@@ -195,10 +232,19 @@ public final class VanillaRecipes {
 
 	private static Map<Identifier, List<Definition>> load() {
 		Map<Identifier, List<Definition>> result = new HashMap<>();
+		String version = SharedConstants.getCurrentVersion().name();
+		String resource = RESOURCE_PREFIX + version + RESOURCE_SUFFIX;
 
-		try (InputStream stream = VanillaRecipes.class.getResourceAsStream(RESOURCE)) {
+		if (!version.equals("26.2") && !version.equals("26.3")) {
+			CraftCmdMod.LOGGER.info(
+					"[craftcmd] no bundled vanilla recipe table for Minecraft {}; using the recipe book only",
+					version);
+			return Map.of();
+		}
+
+		try (InputStream stream = VanillaRecipes.class.getResourceAsStream(resource)) {
 			if (stream == null) {
-				CraftCmdMod.LOGGER.warn("[craftcmd] bundled vanilla recipe table is missing: {}", RESOURCE);
+				CraftCmdMod.LOGGER.warn("[craftcmd] bundled vanilla recipe table is missing: {}", resource);
 				return Map.of();
 			}
 

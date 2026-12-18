@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate src/main/resources/assets/craftcmd/vanilla_recipes.json.
+"""Generate a version-specific vanilla recipe table.
 
 The file is bundled with the mod so that `craft` can still find vanilla recipes when the
 client recipe book has not unlocked them.  The output is checked in, so building the mod
@@ -7,11 +7,18 @@ does not need Python; rerun this script only when updating the Minecraft version
 vanilla recipe data.
 
 Usage:
-    python3 tools/generate_vanilla_recipes.py <minecraft-client.jar> [output.json]
+    python3 tools/generate_vanilla_recipes.py <minecraft-client.jar> <minecraft-version> [output.json]
 
 The Minecraft client jar (in a Loom workspace it can be found under
 ~/.gradle/caches/neoformruntime/artifacts/minecraft_<version>_client.jar) contains the
 vanilla recipe JSONs under data/minecraft/recipe/.
+
+Generate one table per supported Minecraft version, for example:
+
+    python3 tools/generate_vanilla_recipes.py .../minecraft_26.2_client.jar 26.2
+    python3 tools/generate_vanilla_recipes.py .../minecraft_26.3_client.jar 26.3
+
+The mod selects the table matching the running game version and never combines the two.
 """
 from __future__ import annotations
 
@@ -22,20 +29,13 @@ import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_OUTPUT = ROOT / "src" / "main" / "resources" / "assets" / "craftcmd" / "vanilla_recipes.json"
+DEFAULT_OUTPUT_DIR = ROOT / "src" / "main" / "resources" / "assets" / "craftcmd"
 PREFIX = "data/minecraft/recipe/"
 
 KEEP_TYPES = {
     "minecraft:crafting_shaped": "shaped",
     "minecraft:crafting_shapeless": "shapeless",
 }
-
-
-def read_gradle_version() -> str:
-    for line in (ROOT / "gradle.properties").read_text(encoding="utf-8").splitlines():
-        if line.startswith("minecraft_version="):
-            return line.split("=", 1)[1].strip()
-    return "unknown"
 
 
 def normalize_ingredient(value):
@@ -111,12 +111,20 @@ def convert(recipe: dict) -> dict | None:
 
 
 def main() -> int:
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) not in (3, 4):
         print(__doc__.strip(), file=sys.stderr)
         return 2
 
     jar_path = pathlib.Path(sys.argv[1])
-    output = pathlib.Path(sys.argv[2]) if len(sys.argv) == 3 else DEFAULT_OUTPUT
+    version = sys.argv[2]
+    if not version or "/" in version or "\\" in version:
+        print(f"invalid Minecraft version: {version!r}", file=sys.stderr)
+        return 2
+    output = (
+        pathlib.Path(sys.argv[3])
+        if len(sys.argv) == 4
+        else DEFAULT_OUTPUT_DIR / f"vanilla_recipes-{version}.json"
+    )
 
     recipes = []
     skipped = 0
@@ -140,7 +148,7 @@ def main() -> int:
     recipes.sort(key=lambda entry: entry["id"])
     lines = [
         "{",
-        f'\t"minecraft": {json.dumps(read_gradle_version())},',
+        f'\t"minecraft": {json.dumps(version)},',
         '\t"recipes": [',
     ]
     for index, entry in enumerate(recipes):
